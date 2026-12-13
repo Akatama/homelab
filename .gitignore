@@ -1,0 +1,4 @@
+k8s/deployment/depot_deployer_kubeconfig.yaml
+k8s/monitoring/ntfy-alerts.yaml
+k8s/postgres/systemd_timer/homelab_prod/ntfy.env
+k8s/postgres/systemd_timer/desktop/ntfy.env

@@ -28,6 +28,8 @@ jobs:
         env:
           IMAGE_TAG: ${{ github.ref_name == 'main' && 'latest' || github.ref_name }}
         with:
+          context: ./postgres_tests
+          file: ./postgres_tests/Dockerfile
           push: true
           tags: |
             ${{ vars.REGISTRY_URL }}/${{ vars.IMAGE_NAME }}:${{ github.sha }}

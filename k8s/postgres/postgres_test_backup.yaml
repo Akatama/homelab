@@ -1,23 +1,23 @@
 apiVersion: batch/v1
-kind: Job
+kind: CronJob
 metadata:
   name: postgres-test-backup
   namespace: default
 spec:
-  #schedule: "0 1 * * 3"
-  #successfulJobsHistoryLimit: 3
-  #failedJobsHistoryLimit: 10
-  #concurrencyPolicy: Forbid
-  #startingDeadlineSeconds: 518400
-  #timeZone: "America/Los_Angeles"
-  #jobTemplate:
-  #   spec:
-  backoffLimit: 2
-  template:
-    spec:
-      imagePullSecrets:
-        - name: regcred
-      restartPolicy: Never
+  schedule: "0 1 * * 3"
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 10
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 518400
+  timeZone: "America/Los_Angeles"
+  jobTemplate:
+  spec:
+    backoffLimit: 2
+    template:
+      spec:
+        imagePullSecrets:
+          - name: regcred
+        restartPolicy: Never
       initContainers:
         - name: pg-backup
           image: postgres:17
@@ -44,51 +44,51 @@ spec:
                 secretKeyRef:
                   name: pg-credentials
                   key: PG_PORT
-          command: ["/bin/bash","-lc"]
+          command: ["/bin/bash", "-lc"]
           args:
             - |
               set -euo pipefail
-              ts="20261209"
-              # backup_file="blog_db-${ts}.backup"
-              # out="/test-backups/${backup_file}"
+              ts="$(date +%Y%m%d)"
+              backup_file="blog_db-${ts}.backup"
+              out="/test-backups/${backup_file}"
               metadata="/test-backups/blog_db-${ts}.json"
 
               metadata_query="
               SELECT json_build_object(
-                'backup_date', '${ts}',
-                'post_count', (SELECT COUNT(*) FROM blog_post),
-                'category_count', (SELECT COUNT(*) FROM blog_category),
-                'latest_post_id', (SELECT MAX(id) FROM blog_post),
-                'latest_post_title', (
-                  SELECT title FROM blog_post ORDER BY id DESC LIMIT 1
-                )
+              'backup_date', '${ts}',
+              'post_count', (SELECT COUNT(*) FROM blog_post),
+              'category_count', (SELECT COUNT(*) FROM blog_category),
+              'latest_post_id', (SELECT MAX(id) FROM blog_post),
+              'latest_post_title', (
+              SELECT title FROM blog_post ORDER BY id DESC LIMIT 1
+              )
               );
               "
               metadata_ok=false
               rm -f "${metadata}" "${metadata}.tmp"
 
               for attempt in 1 2 3; do
-                if psql -X -v ON_ERROR_STOP=1 -t -A \
-                  -c "$metadata_query" > "${metadata}.tmp"; then
-                  mv "${metadata}.tmp" "$metadata"
-                  metadata_ok=true
-                  echo "Wrote ${metadata}"
-                  break
-                fi
+              if psql -X -v ON_ERROR_STOP=1 -t -A \
+              -c "$metadata_query" > "${metadata}.tmp"; then
+              mv "${metadata}.tmp" "$metadata"
+              metadata_ok=true
+              echo "Wrote ${metadata}"
+              break
+              fi
 
-                rm -f "${metadata}.tmp"
-                echo "Metadata generation failed (attempt ${attempt}/3)"
+              rm -f "${metadata}.tmp"
+              echo "Metadata generation failed (attempt ${attempt}/3)"
 
-                if (( attempt < 3 )); then
-                  sleep 2
-                fi
+              if (( attempt < 3 )); then
+              sleep 2
+              fi
               done
 
               if [[ "$metadata_ok" == false ]]; then
-                echo "WARNING: Metadata unavailable; proceeding with backup"
+              echo "WARNING: Metadata unavailable; proceeding with backup"
               fi
 
-              # pg_dump --format=custom --no-owner --no-acl -f "$out"
+              pg_dump --format=custom --no-owner --no-acl -f "$out"
           volumeMounts:
             - name: test-backup
               mountPath: /test-backups
@@ -97,7 +97,7 @@ spec:
           restartPolicy: Always
           envFrom:
             - secretRef:
-                name: pg-test-credentials
+              name: pg-test-credentials
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql/data
@@ -141,13 +141,13 @@ spec:
               mountPath: /test-backups
           command: ["/bin/bash", "-lc"]
           args:
-          - |
-            set -euo pipefail
-            # ts="$(date +%Y%m%d)"
-            ts="20261209"
-            backup_name="blog_db-${ts}.backup"
+            - |
+              set -euo pipefail
+              # ts="$(date +%Y%m%d)"
+              ts="20261209"
+              backup_name="blog_db-${ts}.backup"
 
-            pg_restore \
+              pg_restore \
               --dbname="$POSTGRES_DB" \
               --no-owner \
               --no-acl \
@@ -156,13 +156,13 @@ spec:
               "/test-backups/${backup_name}"
       containers:
         - name: pg-verify
-          image: t67llm9p7m.registry.depot.dev/akatama/postgres_tests:backup-verification
+          image: t67llm9p7m.registry.depot.dev/akatama/postgres_tests:b2410201a23d2e586c74e7ab27c1460d8c010980
           env:
             - name: BACKUP_METADATA_PATH
               value: /test-backups/blog_db-20261209.json
           envFrom:
             - secretRef:
-                name: pg-test-credentials
+              name: pg-test-credentials
           volumeMounts:
             - name: test-backup
               mountPath: /test-backups

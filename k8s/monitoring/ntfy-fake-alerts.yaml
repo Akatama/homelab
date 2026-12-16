@@ -8,16 +8,19 @@ spec:
     receiver: discard
     routes:
       - receiver: ntfy-cluster
+        groupBy: ['alertname']
         matchers:
           - name: ntfy_group
             value: k3s-cluster-health
             matchType: "="
       - receiver: ntfy-workload
+        groupBy: ['alertname']
         matchers:
           - name: ntfy_group
             value: k3s-workload-health
             matchType: "="
       - receiver: ntfy-backups
+        groupBy: ['alertname']
         matchers:
           - name: ntfy_group
             value: k3s-backups
@@ -33,7 +36,7 @@ spec:
           sendResolved: true
     - name: ntfy-backups
       webhookConfigs:
-        - url: "https://ntfy.sh/<backup_tipic>?template=yes&title=%7B%7B.commonLabels.alertname%7D%7D&message=Status%3A%20%7B%7B.status%7D%7D%0ASeverity%3A%20%7B%7B.commonLabels.severity%7D%7D%0A%7B%7B.commonAnnotations.summary%7D%7D%0A%7B%7B.commonAnnotations.description%7D%7D"
+        - url: "https://ntfy.sh/<backup_topic>?template=yes&title=%7B%7B.commonLabels.alertname%7D%7D&message=Status%3A%20%7B%7B.status%7D%7D%0ASeverity%3A%20%7B%7B.commonLabels.severity%7D%7D%0A%7B%7B.commonAnnotations.summary%7D%7D%0A%7B%7B.commonAnnotations.description%7D%7D"
           sendResolved: true
     # Drops extra rules Promethues comes with
     - name: discard
